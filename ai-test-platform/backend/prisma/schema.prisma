@@ -1,0 +1,222 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         String    @default("user")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  projects     Project[]
+  sessions     RecordedSession[]
+}
+
+model Project {
+  id          String      @id @default(cuid())
+  name        String
+  description String?
+  baseUrl     String
+  ownerId     String
+  owner       User        @relation(fields: [ownerId], references: [id])
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  workflows   Workflow[]
+  environments Environment[]
+}
+
+model Environment {
+  id        String   @id @default(cuid())
+  name      String
+  baseUrl   String
+  variables String   @default("{}")
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  executions TestExecution[]
+}
+
+model Workflow {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  type        String   @default("custom")
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  sessions    RecordedSession[]
+  testSuites  TestSuite[]
+}
+
+model RecordedSession {
+  id          String   @id @default(cuid())
+  name        String
+  status      String   @default("recording")
+  startUrl    String
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  duration    Int?
+  metadata    String   @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  actions     RecordedAction[]
+  networkLogs NetworkLog[]
+  consoleLogs ConsoleLog[]
+  testSuites  TestSuite[]
+}
+
+model RecordedAction {
+  id            String   @id @default(cuid())
+  sessionId     String
+  session       RecordedSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sequence      Int
+  type          String
+  timestamp     DateTime
+  url           String
+  pageTitle     String?
+  coordinates   String?
+  inputValue    String?
+  isSensitive   Boolean  @default(false)
+  elementData   String   @default("{}")
+  screenshot    String?
+  createdAt     DateTime @default(now())
+}
+
+model NetworkLog {
+  id        String   @id @default(cuid())
+  sessionId String
+  session   RecordedSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  url       String
+  method    String
+  status    Int?
+  requestBody  String?
+  responseBody String?
+  headers   String   @default("{}")
+  duration  Int?
+  timestamp DateTime
+  createdAt DateTime @default(now())
+}
+
+model ConsoleLog {
+  id        String   @id @default(cuid())
+  sessionId String
+  session   RecordedSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  level     String
+  message   String
+  timestamp DateTime
+  createdAt DateTime @default(now())
+}
+
+model TestSuite {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  sessionId   String
+  session     RecordedSession @relation(fields: [sessionId], references: [id])
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id])
+  aiAnalysis  String   @default("{}")
+  status      String   @default("draft")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  testCases   TestCase[]
+  scripts     AutomationScript[]
+  executions  TestExecution[]
+}
+
+model TestCase {
+  id           String    @id @default(cuid())
+  suiteId      String
+  suite        TestSuite @relation(fields: [suiteId], references: [id], onDelete: Cascade)
+  name         String
+  description  String?
+  type         String    @default("positive")
+  priority     String    @default("medium")
+  steps        String    @default("[]")
+  assertions   String    @default("[]")
+  testData     String    @default("{}")
+  expectedResult String?
+  status       String    @default("active")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  results      TestResult[]
+}
+
+model AutomationScript {
+  id          String    @id @default(cuid())
+  suiteId     String
+  suite       TestSuite @relation(fields: [suiteId], references: [id], onDelete: Cascade)
+  name        String
+  browser     String    @default("chromium")
+  content     String
+  pageObjects String    @default("{}")
+  status      String    @default("draft")
+  approved    Boolean   @default(false)
+  approvedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model TestExecution {
+  id            String      @id @default(cuid())
+  suiteId       String
+  suite         TestSuite   @relation(fields: [suiteId], references: [id])
+  environmentId String?
+  environment   Environment? @relation(fields: [environmentId], references: [id])
+  browser       String      @default("chromium")
+  status        String      @default("pending")
+  totalTests    Int         @default(0)
+  passedTests   Int         @default(0)
+  failedTests   Int         @default(0)
+  skippedTests  Int         @default(0)
+  startedAt     DateTime?
+  completedAt   DateTime?
+  duration      Int?
+  errorLog      String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  results       TestResult[]
+  report        ExecutionReport?
+}
+
+model TestResult {
+  id          String        @id @default(cuid())
+  executionId String
+  execution   TestExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  testCaseId  String
+  testCase    TestCase      @relation(fields: [testCaseId], references: [id])
+  status      String
+  duration    Int?
+  errorMessage String?
+  stackTrace  String?
+  screenshot  String?
+  videoPath   String?
+  tracePath   String?
+  networkLogs String        @default("[]")
+  consoleLogs String        @default("[]")
+  steps       String        @default("[]")
+  createdAt   DateTime      @default(now())
+}
+
+model ExecutionReport {
+  id          String        @id @default(cuid())
+  executionId String        @unique
+  execution   TestExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  htmlPath    String?
+  jsonPath    String?
+  pdfPath     String?
+  allurePath  String?
+  summary     String        @default("{}")
+  createdAt   DateTime      @default(now())
+}
