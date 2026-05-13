@@ -53,6 +53,13 @@ export const reportingApi = {
   getDashboardStats: () => api.get('/reports/dashboard/stats'),
 };
 
+export const pageAnalyzerApi = {
+  analyze: (data: {
+    url: string; browser?: string;
+    includeIframes?: boolean; scrollToLoad?: boolean; waitTime?: number;
+  }) => api.post('/page-analyzer/analyze', data),
+};
+
 export const loginAutomationApi = {
   analyze: (data: { url: string; browser?: string; username?: string }) =>
     api.post('/login-automation/analyze', data),

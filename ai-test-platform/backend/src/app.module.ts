@@ -9,6 +9,7 @@ import { QueueModule } from './queue/queue.module';
 import { WebsocketModule } from './websocket/websocket.module';
 import { PrismaModule } from './common/prisma.module';
 import { LoginAutomationModule } from './login-automation/login-automation.module';
+import { PageAnalyzerModule } from './page-analyzer/page-analyzer.module';
 import appConfig from './common/config';
 
 @Module({
@@ -27,6 +28,7 @@ import appConfig from './common/config';
     ExecutionModule,
     ReportingModule,
     LoginAutomationModule,
+    PageAnalyzerModule,
   ],
 })
 export class AppModule {}

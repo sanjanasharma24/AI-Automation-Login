@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import {
   Bot, LayoutDashboard, FolderOpen, Video, FlaskConical,
-  Play, BarChart3, ChevronRight, LogIn
+  Play, BarChart3, ChevronRight, LogIn, ScanSearch
 } from 'lucide-react';
 
 const NAV = [
@@ -15,6 +15,7 @@ const NAV = [
   { href: '/dashboard/executions', icon: Play, label: 'Executions' },
   { href: '/dashboard/reports', icon: BarChart3, label: 'Reports' },
   { href: '/dashboard/login-automation', icon: LogIn, label: 'Login Automation', badge: 'NEW' },
+  { href: '/dashboard/page-analyzer', icon: ScanSearch, label: 'Page Analyzer', badge: 'NEW' },
 ];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
